@@ -89,20 +89,45 @@
 
 ---
 
-## Activity 4: Debugging
+## Activity 4: Backend Regression Coverage
 
 - **Task description:**
-  _Describe an actual runtime, lint, or integration issue debugged using Code0._
+  Reviewed backend test coverage and added focused regression tests for missing service, authorization, validation, dashboard, analytics, scheduled monitoring, and incident-status scenarios.
 - **Actual prompt:**
   ```
-  <Paste the exact prompt you gave Code0>
+  Review the automated testing coverage of my existing CloudPulse MERN application.
+
+  Repository: rushikeshjaybhaye773-ux/-cloudpulse-mern
+  Local project root: C:\Users\Rushikesh\Projects\cloudpulse-mern
+  Base branch: main
+
+  The existing backend has 28 passing tests across 4 test suites.
+
+  Identify meaningful missing test scenarios for:
+  1. Service update and deletion.
+  2. Cross-user authorization.
+  3. Invalid inputs and error responses.
+  4. Empty dashboard statistics.
+  5. Uptime and average response time calculations.
+  6. Scheduled monitoring intervals.
+  7. Incident status updates.
+
+  Add relevant regression tests without duplicating existing coverage. Fix confirmed implementation bugs discovered during testing.
+
+  Use mocked models or an isolated test database. Run the complete backend test suite and lint using absolute project paths.
+
+  Record the actual Code0 contribution, newly added tests, independent verification steps, actual results, and remaining limitations as Activity 4 in CODE0_USAGE.md.
+
+  First inspect the existing tests and submit a plan for approval.
   ```
 - **How Code0 helped:**
-  _Summarize the root cause and fix._
+  Inspected the existing four suites and found 28 tests, including prior coverage for GET service ownership, non-empty dashboard statistics, health-check success/failure, incident automation, and URL validation. Added 9 API regression tests for service update/deletion and owner scoping, invalid interval and required-field responses, empty dashboard statistics, uptime/average-response-time calculations, and incident status validation/resolution. Added 3 monitoring tests for service interval boundaries, selecting only due services, and overlapping scheduled batches. All tests use mocked models and existing DNS mocking; no confirmed application implementation defect was exposed, so no production code was changed.
+- **Modified files:**
+  `server/tests/apiRoutes.test.js`, `server/tests/monitoringAndIncidents.test.js`, and `CODE0_USAGE.md`.
 - **My independent verification:**
-  _Explain how you reproduced and verified the fix._
+  Ran `npm --prefix "C:\Users\Rushikesh\Projects\cloudpulse-mern\server" test`: 4 suites passed, 40 tests passed, 0 failed. Ran `npm --prefix "C:\Users\Rushikesh\Projects\cloudpulse-mern\server" run lint`: ESLint completed with exit code 0.
 - **Final outcome:**
-  _Describe the final result._
+  Added 12 tests to the existing 28, increasing the backend suite to 40 passing tests across the same 4 suites. Verification used mocked models and did not connect to MongoDB or run live scheduled monitors; production database behavior and deployment-time scheduler operation remain outside this test run.
 
 ---
 
