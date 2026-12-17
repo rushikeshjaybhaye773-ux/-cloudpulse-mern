@@ -39,12 +39,42 @@ const isPrivateOrReservedIPv6 = (ip) => {
   }
   if (normalized.startsWith('ff')) return true; // Multicast
 
-  // IPv4-mapped IPv6 e.g. ::ffff:127.0.0.1
-  if (normalized.startsWith('::ffff:')) {
-    const ipv4Part = normalized.slice(7);
-    if (net.isIPv4(ipv4Part)) {
-      return isPrivateOrReservedIPv4(ipv4Part);
+  const [left, right = ''] = normalized.split('::');
+  const expandGroups = (part) => {
+    const groups = part ? part.split(':') : [];
+    const dottedTail = groups[groups.length - 1];
+    if (dottedTail && net.isIPv4(dottedTail)) {
+      const octets = dottedTail.split('.').map(Number);
+      groups.splice(
+        -1,
+        1,
+        ((octets[0] << 8) | octets[1]).toString(16),
+        ((octets[2] << 8) | octets[3]).toString(16)
+      );
     }
+    return groups;
+  };
+  const leftGroups = expandGroups(left);
+  const rightGroups = expandGroups(right);
+  let groups = [...leftGroups, ...rightGroups];
+  if (normalized.includes('::')) {
+    const omittedGroups = 8 - groups.length;
+    groups = [...leftGroups, ...Array(omittedGroups).fill('0'), ...rightGroups];
+  }
+  groups = groups.map((group) => parseInt(group || '0', 16));
+
+  if (
+    groups.length === 8 &&
+    groups.slice(0, 5).every((group) => group === 0) &&
+    groups[5] === 0xffff
+  ) {
+    const ipv4Part = [
+      groups[6] >> 8,
+      groups[6] & 0xff,
+      groups[7] >> 8,
+      groups[7] & 0xff,
+    ].join('.');
+    return isPrivateOrReservedIPv4(ipv4Part);
   }
 
   return false;
@@ -86,7 +116,11 @@ const validateServiceUrl = (rawUrl) => {
     return { valid: false, message: 'Monitoring private, loopback, or reserved IP addresses is not allowed' };
   }
 
-  return { valid: true, url: parsed.toString(), hostname };
+  const addresses = net.isIP(hostname)
+    ? [{ address: hostname, family: net.isIP(hostname) }]
+    : null;
+
+  return { valid: true, url: parsed.toString(), hostname, addresses };
 };
 
 const validateServiceUrlWithDns = async (rawUrl) => {
@@ -114,7 +148,7 @@ const validateServiceUrlWithDns = async (rawUrl) => {
       }
     }
 
-    return basic;
+    return { ...basic, addresses: records };
   } catch {
     return { valid: false, message: 'DNS resolution failed for hostname' };
   }

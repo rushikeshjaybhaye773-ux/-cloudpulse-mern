@@ -1,4 +1,6 @@
 const axios = require('axios');
+const http = require('http');
+const https = require('https');
 const Service = require('../models/Service');
 const HealthCheck = require('../models/HealthCheck');
 const env = require('../config/env');
@@ -8,6 +10,33 @@ const { handleServiceFailure, handleServiceRecovery } = require('./incidentServi
 let isRunning = false;
 const inFlightChecks = new Map();
 const MAX_REDIRECTS = 3;
+
+const createPinnedAgent = (protocol, hostname, addresses) => {
+  const lookup = (requestedHostname, options, callback) => {
+    if (requestedHostname.toLowerCase() !== hostname.toLowerCase()) {
+      callback(new Error('Unexpected hostname in monitored request'));
+      return;
+    }
+
+    const candidates = options && options.family
+      ? addresses.filter((record) => record.family === options.family)
+      : addresses;
+    if (candidates.length === 0) {
+      callback(new Error('No validated address for requested IP family'));
+      return;
+    }
+
+    if (options && options.all) {
+      callback(null, candidates);
+      return;
+    }
+
+    callback(null, candidates[0].address, candidates[0].family);
+  };
+
+  const Agent = protocol === 'https:' ? https.Agent : http.Agent;
+  return new Agent({ lookup });
+};
 
 const performSafeGet = async (initialUrl) => {
   let currentUrl = initialUrl;
@@ -20,13 +49,22 @@ const performSafeGet = async (initialUrl) => {
       throw err;
     }
 
-    const response = await axios.get(validation.url, {
-      timeout: env.monitorRequestTimeoutMs,
-      maxContentLength: env.monitorMaxResponseBytes,
-      maxBodyLength: env.monitorMaxResponseBytes,
-      maxRedirects: 0,
-      validateStatus: () => true,
-    });
+    const agent = createPinnedAgent(validation.url.startsWith('https:') ? 'https:' : 'http:', validation.hostname, validation.addresses);
+    let response;
+    try {
+      response = await axios.get(validation.url, {
+        timeout: env.monitorRequestTimeoutMs,
+        maxContentLength: env.monitorMaxResponseBytes,
+        maxBodyLength: env.monitorMaxResponseBytes,
+        maxRedirects: 0,
+        validateStatus: () => true,
+        proxy: false,
+        httpAgent: agent,
+        httpsAgent: agent,
+      });
+    } finally {
+      agent.destroy();
+    }
 
     if (response.status >= 300 && response.status < 400 && response.headers.location) {
       const nextUrl = new URL(response.headers.location, validation.url).toString();

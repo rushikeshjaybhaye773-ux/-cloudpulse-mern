@@ -58,20 +58,34 @@
 
 ---
 
-## Activity 3: Automated Testing
+## Activity 3: CloudPulse Security Review and Hardening
 
 - **Task description:**
-  _Describe the new or expanded automated test cases created with Code0._
+  Reviewed backend authentication, service ownership, SSRF protections, rate limiting, input validation, and error handling. Fixed confirmed JWT configuration, DNS rebinding, IPv4-mapped IPv6, and production error disclosure risks; added mocked security regression tests, including coverage for redirect checks.
 - **Actual prompt:**
   ```
-  <Paste the exact prompt you gave Code0>
+  Perform a security review of my CloudPulse MERN application.
+
+  Repository: rushikeshjaybhaye773-ux/-cloudpulse-mern
+  Local project root: C:\Users\Rushikesh\Projects\cloudpulse-mern
+  Base branch: main
+
+  Review JWT authentication, password hashing, service ownership authorization, SSRF protection, DNS rebinding prevention, private IP blocking, redirect validation, rate limiting, input validation, and error handling.
+
+  Fix confirmed vulnerabilities only. Add automated security regression tests and run backend tests and lint using absolute project paths. Use mocked models or an isolated test database.
+
+  Document the actual Code0 contribution, modified files, verification results, and remaining limitations as Activity 3 in CODE0_USAGE.md.
+
+  First inspect the existing implementation and submit a plan for approval.
   ```
 - **How Code0 helped:**
-  _Summarize the test cases Code0 helped write._
+  Confirmed that Axios could independently resolve a monitored hostname after validation, allowing DNS rebinding; requests now use a per-request HTTP(S) agent pinned to validated DNS addresses and disable proxy resolution. The existing per-hop redirect validation was retained and regression-tested. The private-IP check now catches hexadecimal as well as dotted IPv4-mapped IPv6 addresses. Production startup now refuses a missing or built-in default JWT secret, and production 500 responses no longer expose internal exception messages. Added regression coverage for these cases. Also reviewed bcrypt password hashing, JWT verification, owner-scoped service lookups, URL/interval and incident-field validation, and the global API rate limit; no additional confirmed ownership or authentication-bypass issue was found.
+- **Modified files:**
+  `server/src/config/env.js`, `server/src/utils/urlValidator.js`, `server/src/services/monitoringService.js`, `server/src/middleware/errorHandler.js`, `server/tests/envConfig.test.js`, `server/tests/urlValidator.test.js`, `server/tests/monitoringAndIncidents.test.js`, `server/tests/apiRoutes.test.js`, and `CODE0_USAGE.md`.
 - **My independent verification:**
-  _Paste or summarize the actual `npm test` output you observed._
+  Ran `npm --prefix "C:\Users\Rushikesh\Projects\cloudpulse-mern\server" test`: 4 suites passed, 28 tests passed, 0 failed. Ran `npm --prefix "C:\Users\Rushikesh\Projects\cloudpulse-mern\server" run lint`: ESLint completed with exit code 0.
 - **Final outcome:**
-  _Describe the final test coverage._
+  Monitoring requests are bound to addresses that passed private/reserved-IP checks, redirect targets are checked before each hop, the known JWT fallback cannot be used in production, and internal 500 details are hidden outside development. JWT/password, ownership, validation, and global rate-limit behavior were reviewed. Network and model interactions were mocked; no live outbound endpoint or production deployment was tested, and OS/cloud egress controls remain outside this application-level change.
 
 ---
 
