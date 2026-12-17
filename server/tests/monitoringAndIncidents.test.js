@@ -12,7 +12,11 @@ const axios = require('axios');
 const Service = require('../src/models/Service');
 const HealthCheck = require('../src/models/HealthCheck');
 const Incident = require('../src/models/Incident');
-const { checkService } = require('../src/services/monitoringService');
+const {
+  checkService,
+  runScheduledChecks,
+  isServiceDue,
+} = require('../src/services/monitoringService');
 const { handleServiceFailure, handleServiceRecovery } = require('../src/services/incidentService');
 
 describe('Monitoring Engine & Incident Automation', () => {
@@ -206,5 +210,69 @@ describe('Monitoring Engine & Incident Automation', () => {
     expect(incB.status).toBe('Resolved');
     expect(incB.resolutionNotes).toContain('Checking logs');
     expect(incB.resolutionNotes).toContain('Automatically resolved');
+  });
+
+  test('isServiceDue respects each service interval with the scheduler tolerance', () => {
+    const now = 1_000_000;
+
+    expect(isServiceDue({ checkInterval: 1 }, now)).toBe(true);
+    expect(isServiceDue({
+      checkInterval: 1,
+      lastCheckedAt: new Date(now - 57_999),
+    }, now)).toBe(false);
+    expect(isServiceDue({
+      checkInterval: 1,
+      lastCheckedAt: new Date(now - 58_000),
+    }, now)).toBe(true);
+    expect(isServiceDue({
+      checkInterval: 5,
+      lastCheckedAt: new Date(now - 5 * 60 * 1000),
+    }, now)).toBe(true);
+  });
+
+  test('runScheduledChecks checks only enabled services whose intervals have elapsed', async () => {
+    const now = Date.now();
+    const dueService = {
+      ...mockService,
+      _id: 'svc-due',
+      lastCheckedAt: new Date(now - 60_000),
+      checkInterval: 1,
+    };
+    const notDueService = {
+      ...mockService,
+      _id: 'svc-not-due',
+      lastCheckedAt: new Date(now - 30_000),
+      checkInterval: 5,
+    };
+    Service.find.mockResolvedValueOnce([dueService, notDueService]);
+    axios.get.mockResolvedValueOnce({ status: 200, headers: {} });
+    Incident.find.mockResolvedValueOnce([]);
+
+    const result = await runScheduledChecks();
+
+    expect(result).toEqual({ skipped: false, checked: 1 });
+    expect(Service.find).toHaveBeenCalledWith({ enabled: true });
+    expect(axios.get).toHaveBeenCalledTimes(1);
+    expect(HealthCheck.create).toHaveBeenCalledWith(
+      expect.objectContaining({ serviceId: 'svc-due', status: 'UP' })
+    );
+    expect(HealthCheck.create).not.toHaveBeenCalledWith(
+      expect.objectContaining({ serviceId: 'svc-not-due' })
+    );
+  });
+
+  test('runScheduledChecks skips overlapping batches', async () => {
+    let finishFind;
+    Service.find.mockReturnValueOnce(new Promise((resolve) => {
+      finishFind = resolve;
+    }));
+
+    const firstRun = runScheduledChecks();
+    const overlappingRun = await runScheduledChecks();
+    finishFind([]);
+
+    await expect(firstRun).resolves.toEqual({ skipped: false, checked: 0 });
+    expect(overlappingRun).toEqual({ skipped: true, checked: 0 });
+    expect(Service.find).toHaveBeenCalledTimes(1);
   });
 });
