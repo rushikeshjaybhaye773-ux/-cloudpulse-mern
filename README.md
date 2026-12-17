@@ -224,3 +224,10 @@ Five development activities were completed using the **Code0** VS Code extension
 ### Settings (Light & Dark Themes)
 ![Settings Light Mode](./docs/screenshots/settings-light.jpg)
 ![Settings Dark Mode](./docs/screenshots/settings-dark.jpg)
+
+### Code0-Assisted Pull Requests (GitHub)
+![PR 1 - Dashboard Statistics Consistency](./docs/screenshots/pr-1-dashboard-stats.jpg)
+![PR 2 - Monitoring Reliability & Incident Lifecycle](./docs/screenshots/pr-2-monitoring-reliability.jpg)
+![PR 3 - Security Hardening](./docs/screenshots/pr-3-security-hardening.jpg)
+![PR 4 - Backend Regression Testing](./docs/screenshots/pr-4-backend-testing.jpg)
+![PR 5 - Frontend Bundle Optimization](./docs/screenshots/pr-5-frontend-optimization.jpg)
