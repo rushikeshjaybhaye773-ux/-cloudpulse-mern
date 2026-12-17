@@ -131,17 +131,34 @@
 
 ---
 
-## Activity 5: Refactoring
+## Activity 5: Frontend Bundle Optimization and Route Splitting
 
 - **Task description:**
-  _Describe code quality, modularity, or maintainability improvements made with Code0._
+  Measured the production bundle, added route-level lazy loading, investigated frontend lint warnings, and recorded before-and-after bundle output.
 - **Actual prompt:**
   ```
-  <Paste the exact prompt you gave Code0>
+  Analyze the existing CloudPulse MERN frontend for performance and maintainability improvements.
+
+  1. Investigate the production bundle size warning (previously 764.28 kB).
+  2. Review route-level lazy loading and code splitting.
+  3. Investigate unnecessary imports and React ESLint warnings.
+  4. Preserve all existing UI, authentication, routing, and application functionality.
+  5. Implement only confirmed and meaningful improvements.
+  6. Run frontend lint, production build, and backend regression tests.
+  7. Compare actual production bundle sizes before and after optimization.
+  8. Document the actual changes, verification results, and known limitations as Activity 5 in CODE0_USAGE.md.
+
+  Inspect the existing code and prepare a detailed plan for my approval before making any changes. Use the CloudPulse repository at C:\Users\Rushikesh\Projects\cloudpulse-mern and execute verification commands using absolute project paths.
   ```
 - **How Code0 helped:**
-  _Summarize the refactoring suggestions applied._
+  The baseline Vite build emitted one 764.28 kB minified JavaScript entry (216.40 kB gzip) and warned that it exceeded 500 kB. Updated `client/src/App.jsx` to lazy-load all 12 route page components and render them under `Suspense` with the existing `SkeletonTable` as a loading placeholder. Kept all providers, route paths, `ProtectedRoute`, and `Layout` unchanged. The optimized build emits a 260.20 kB entry (87.84 kB gzip), a separate 398.13 kB Recharts chunk (109.27 kB gzip), and small page chunks; the Dashboard page chunk is 45.95 kB. The entry is 504.08 kB (about 66%) smaller and 128.56 kB (about 59%) smaller gzip than the original entry. The largest chunk is now 398.13 kB, so Vite no longer reports the >500 kB warning. This is a startup/route-loading improvement, not a comparable reduction in all emitted code: adding the split output chunks gives approximately 770.03 kB minified, and chart-using routes still load the Recharts chunk.
+
+  Frontend lint reported no unused-import or React Hooks rule issues. It continues to report 3 `react-refresh/only-export-components` warnings in `AuthContext.jsx`, `ThemeContext.jsx`, and `ToastContext.jsx`, where each existing context module exports a provider and its hook. Those exports were left intact rather than changing many consumer imports solely to silence warnings.
+- **Modified files:**
+  `client/src/App.jsx` and `CODE0_USAGE.md`.
 - **My independent verification:**
-  _Explain how you verified no regressions occurred (`npm test`, `npm run lint`, `npm run build`)._
+  - `npm --prefix "C:\Users\Rushikesh\Projects\cloudpulse-mern\client" run lint`: exit code 0; 0 errors and 3 React Fast Refresh export warnings.
+  - `npm --prefix "C:\Users\Rushikesh\Projects\cloudpulse-mern\client" run build`: succeeded; JS entry 260.20 kB / 87.84 kB gzip, Recharts chunk 398.13 kB / 109.27 kB gzip, no chunk above 500 kB.
+  - `npm --prefix "C:\Users\Rushikesh\Projects\cloudpulse-mern\server" test`: 4 suites passed, 40 tests passed, 0 failed.
 - **Final outcome:**
-  _Describe the final result._
+  Page modules are loaded on demand, reducing the initial shared entry while preserving the existing route definitions and wrappers. The old large-chunk warning is resolved; total emitted JavaScript is approximately unchanged, and chart routes still download the sizeable Recharts chunk. Browser-based route/authentication interaction was not manually exercised, and backend tests use mocks rather than a live database or deployment.
