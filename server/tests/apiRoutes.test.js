@@ -18,6 +18,7 @@ const HealthCheck = require('../src/models/HealthCheck');
 const Incident = require('../src/models/Incident');
 const app = require('../src/app');
 const env = require('../src/config/env');
+const { errorHandler } = require('../src/middleware/errorHandler');
 
 describe('CloudPulse REST API Integration (Mocked Models)', () => {
   const userAId = '507f1f77bcf86cd799439011';
@@ -32,6 +33,26 @@ describe('CloudPulse REST API Integration (Mocked Models)', () => {
     expect(res.statusCode).toBe(200);
     expect(res.body.success).toBe(true);
     expect(res.body.status).toBe('OK');
+  });
+
+  test('production 500 responses do not disclose internal error messages', () => {
+    const originalNodeEnv = env.nodeEnv;
+    env.nodeEnv = 'production';
+    const res = {
+      status: jest.fn().mockReturnThis(),
+      json: jest.fn(),
+    };
+
+    try {
+      errorHandler(new Error('Mongo connection string or query details'), {}, res, jest.fn());
+      expect(res.status).toHaveBeenCalledWith(500);
+      expect(res.json).toHaveBeenCalledWith({
+        success: false,
+        message: 'Internal Server Error',
+      });
+    } finally {
+      env.nodeEnv = originalNodeEnv;
+    }
   });
 
   test('POST /api/auth/register creates a user and returns JWT', async () => {

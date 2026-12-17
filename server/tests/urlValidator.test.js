@@ -46,6 +46,10 @@ describe('URL Validation & SSRF Protection', () => {
     expect(isBlockedIp('fc00::1')).toBe(true);
     expect(isBlockedIp('fe80::1')).toBe(true);
     expect(isBlockedIp('::ffff:127.0.0.1')).toBe(true);
+    expect(isBlockedIp('::ffff:7f00:1')).toBe(true);
+    expect(isBlockedIp('::ffff:a00:1')).toBe(true);
+    expect(isBlockedIp('::ffff:c0a8:101')).toBe(true);
+    expect(isBlockedIp('::ffff:5db8:d822')).toBe(false);
     expect(isBlockedIp('8.8.8.8')).toBe(false);
   });
 
@@ -60,5 +64,6 @@ describe('URL Validation & SSRF Protection', () => {
     dns.lookup.mockResolvedValueOnce([{ address: '93.184.216.34', family: 4 }]);
     const result = await validateServiceUrlWithDns('https://example.com/health');
     expect(result.valid).toBe(true);
+    expect(result.addresses).toEqual([{ address: '93.184.216.34', family: 4 }]);
   });
 });

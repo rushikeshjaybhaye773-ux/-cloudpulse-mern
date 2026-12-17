@@ -4,11 +4,18 @@ const path = require('path');
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
 
+const nodeEnv = process.env.NODE_ENV || 'development';
+const jwtSecret = process.env.JWT_SECRET;
+
+if (nodeEnv === 'production' && (!jwtSecret || jwtSecret === 'dev_secret_change_in_production')) {
+  throw new Error('JWT_SECRET must be explicitly configured in production');
+}
+
 const env = {
   port: parseInt(process.env.PORT, 10) || 5000,
-  nodeEnv: process.env.NODE_ENV || 'development',
+  nodeEnv,
   mongodbUri: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/cloudpulse',
-  jwtSecret: process.env.JWT_SECRET || 'dev_secret_change_in_production',
+  jwtSecret: jwtSecret || 'dev_secret_change_in_production',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
   monitorCronSchedule: process.env.MONITOR_CRON_SCHEDULE || '* * * * *',

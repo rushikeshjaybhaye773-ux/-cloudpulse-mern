@@ -131,6 +131,43 @@ describe('Monitoring Engine & Incident Automation', () => {
     expect(HealthCheck.create).toHaveBeenCalledTimes(1);
   });
 
+  test('pins the HTTP request to the validated DNS address', async () => {
+    axios.get.mockImplementationOnce(async (_url, config) => {
+      expect(config.proxy).toBe(false);
+      expect(config.maxRedirects).toBe(0);
+      expect(config.httpsAgent.options.lookup).toBeInstanceOf(Function);
+      await new Promise((resolve, reject) => {
+        config.httpsAgent.options.lookup('api.example.com', {}, (error, address, family) => {
+          if (error) return reject(error);
+          expect(address).toBe('93.184.216.34');
+          expect(family).toBe(4);
+          resolve();
+        });
+      });
+      return { status: 200, headers: {} };
+    });
+    Incident.find.mockResolvedValueOnce([]);
+
+    const result = await checkService(mockService);
+
+    expect(result.status).toBe('UP');
+  });
+
+  test('validates redirect destinations before making the next request', async () => {
+    axios.get.mockResolvedValueOnce({
+      status: 302,
+      headers: { location: 'http://127.0.0.1/admin' },
+    });
+
+    const result = await checkService(mockService);
+
+    expect(result.status).toBe('DOWN');
+    expect(axios.get).toHaveBeenCalledTimes(1);
+    expect(HealthCheck.create).toHaveBeenCalledWith(
+      expect.objectContaining({ errorMessage: expect.stringMatching(/blocked url/i) })
+    );
+  });
+
   test('does not turn a health-check persistence error into a service failure', async () => {
     axios.get.mockResolvedValueOnce({ status: 200, headers: {} });
     HealthCheck.create.mockRejectedValueOnce(new Error('database unavailable'));

@@ -43,6 +43,10 @@ const errorHandler = (err, req, res, next) => {
     message = 'Authentication token expired';
   }
 
+  if (statusCode >= 500 && env.nodeEnv !== 'development') {
+    message = 'Internal Server Error';
+  }
+
   if (env.nodeEnv === 'development' && statusCode >= 500) {
     console.error('[Error]', err);
   }
