@@ -4,20 +4,24 @@
 
 ---
 
-## Activity 1: Code Review
+## Activity 1: Dashboard Statistics Review and Fix
 
 - **Task description:**
-  _Describe what you reviewed with Code0 (e.g., backend controllers, monitoring engine, error handling)._
+  Reviewed and corrected dashboard service counts and health messaging, then expanded the dashboard API test.
 - **Actual prompt:**
   ```
-  <Paste the exact prompt you gave Code0>
+  Analyze my existing CloudPulse MERN application. Review the dashboard statistics API and React dashboard components.
+  Currently, the dashboard shows a degraded service, but there is no degraded service count in the summary cards.
+  The recent incidents section also displays a message saying all monitored endpoints are healthy.
+  Fix these inconsistencies, add a degraded services count, and ensure all dashboard statistics reflect actual backend data.
+  Add relevant tests and explain the changes and independent verification steps.
   ```
 - **How Code0 helped:**
-  _Summarize the bugs, edge cases, or improvements Code0 identified._
+  Found that the dashboard API already returned `degradedServices`, but the summary cards did not display it. Added a Degraded card and changed the no-incidents message so it no longer claims all endpoints are healthy. Expanded the API test to cover UP, DEGRADED, DOWN, and UNKNOWN service counts.
 - **My independent verification:**
-  _Explain how you verified the findings (e.g., reading the code, testing endpoints, running `npm test`)._
+  The focused server API test passed: 1 suite, 8 tests. Server lint passed. Client lint passed with 3 warnings and no errors; the client production build succeeded with a large-chunk warning. I manually checked the dashboard in the browser: Degraded Services showed 1 and matched the Service Availability chart, and response time history and resolved incidents displayed correctly. The empty-incidents state has not yet been manually verified.
 - **Final outcome:**
-  _Describe what changed and the final result._
+  The summary now includes the degraded count from backend statistics, and the empty-incidents message no longer asserts endpoint health. The API test covers all service status counts; browser verification confirmed the degraded count matches the chart. The empty-incidents state remains unverified manually.
 
 ---
 

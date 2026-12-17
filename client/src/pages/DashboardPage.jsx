@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Activity,
+  AlertCircle,
   AlertTriangle,
   CheckCircle2,
   Clock,
@@ -101,8 +102,8 @@ export const DashboardPage = () => {
 
       {loading && !stats ? (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
-            {Array.from({ length: 6 }).map((_, i) => (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7 gap-4">
+            {Array.from({ length: 7 }).map((_, i) => (
               <SkeletonCard key={i} />
             ))}
           </div>
@@ -111,7 +112,7 @@ export const DashboardPage = () => {
       ) : (
         <>
           {/* KPI Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7 gap-4">
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
               <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-medium">
                 <span>Total Services</span>
@@ -127,6 +128,16 @@ export const DashboardPage = () => {
               </div>
               <p className="mt-2 text-2xl font-bold text-emerald-600 dark:text-emerald-400">
                 {stats?.operationalServices ?? 0}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+              <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 text-xs font-medium">
+                <span>Degraded</span>
+                <AlertCircle className="h-4 w-4" />
+              </div>
+              <p className="mt-2 text-2xl font-bold text-amber-600 dark:text-amber-400">
+                {stats?.degradedServices ?? 0}
               </p>
             </div>
 
@@ -247,7 +258,7 @@ export const DashboardPage = () => {
             </div>
             {recentIncidents.length === 0 ? (
               <p className="text-sm text-slate-500 dark:text-slate-400 py-6 text-center">
-                No incidents recorded. All monitored endpoints are healthy.
+                No incidents recorded.
               </p>
             ) : (
               <div className="divide-y divide-slate-200 dark:divide-slate-800">

@@ -152,7 +152,9 @@ describe('CloudPulse REST API Integration (Mocked Models)', () => {
     });
     Service.find.mockResolvedValueOnce([
       { _id: 's1', status: 'UP' },
-      { _id: 's2', status: 'DOWN' },
+      { _id: 's2', status: 'DEGRADED' },
+      { _id: 's3', status: 'DOWN' },
+      { _id: 's4', status: 'UNKNOWN' },
     ]);
     Incident.countDocuments.mockResolvedValueOnce(1);
     Incident.find.mockReturnValueOnce({
@@ -169,9 +171,12 @@ describe('CloudPulse REST API Integration (Mocked Models)', () => {
       .set('Authorization', `Bearer ${tokenA}`);
 
     expect(res.statusCode).toBe(200);
-    expect(res.body.stats.totalServices).toBe(2);
+    expect(res.body.stats.totalServices).toBe(4);
     expect(res.body.stats.operationalServices).toBe(1);
+    expect(res.body.stats.degradedServices).toBe(1);
     expect(res.body.stats.unavailableServices).toBe(1);
+    expect(res.body.stats.unknownServices).toBe(1);
+    expect(res.body.stats.activeIncidents).toBe(1);
     expect(res.body.stats.uptimePercentage).toBe(90);
     expect(res.body.stats.avgResponseTime).toBe(142);
   });
