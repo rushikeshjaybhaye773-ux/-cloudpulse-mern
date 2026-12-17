@@ -86,6 +86,62 @@ describe('Monitoring Engine & Incident Automation', () => {
     expect(Incident.create).toHaveBeenCalled();
   });
 
+  test('repeated failures reuse the active incident and recovery resolves it', async () => {
+    const activeIncident = {
+      _id: 'inc-repeated',
+      status: 'Open',
+      resolutionNotes: '',
+      save: jest.fn().mockResolvedValue(true),
+    };
+    axios.get
+      .mockResolvedValueOnce({ status: 503, headers: {} })
+      .mockResolvedValueOnce({ status: 500, headers: {} })
+      .mockResolvedValueOnce({ status: 200, headers: {} });
+    Incident.findOne
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(activeIncident);
+    Incident.create.mockResolvedValueOnce(activeIncident);
+    Incident.find.mockResolvedValueOnce([activeIncident]);
+
+    const firstFailure = await checkService(mockService);
+    const repeatedFailure = await checkService(mockService);
+    const recovery = await checkService(mockService);
+
+    expect(firstFailure.status).toBe('DOWN');
+    expect(repeatedFailure.status).toBe('DOWN');
+    expect(recovery.status).toBe('UP');
+    expect(Incident.create).toHaveBeenCalledTimes(1);
+    expect(activeIncident.status).toBe('Resolved');
+    expect(activeIncident.resolvedAt).toBeInstanceOf(Date);
+    expect(activeIncident.save).toHaveBeenCalledTimes(1);
+  });
+
+  test('coalesces overlapping checks for the same service', async () => {
+    axios.get.mockResolvedValueOnce({ status: 200, headers: {} });
+    Incident.find.mockResolvedValueOnce([]);
+
+    const firstCheck = checkService(mockService);
+    const overlappingCheck = checkService(mockService);
+
+    expect(overlappingCheck).toBe(firstCheck);
+    const [firstResult, overlappingResult] = await Promise.all([firstCheck, overlappingCheck]);
+
+    expect(firstResult).toBe(overlappingResult);
+    expect(axios.get).toHaveBeenCalledTimes(1);
+    expect(HealthCheck.create).toHaveBeenCalledTimes(1);
+  });
+
+  test('does not turn a health-check persistence error into a service failure', async () => {
+    axios.get.mockResolvedValueOnce({ status: 200, headers: {} });
+    HealthCheck.create.mockRejectedValueOnce(new Error('database unavailable'));
+
+    await expect(checkService(mockService)).rejects.toThrow('database unavailable');
+
+    expect(Service.findByIdAndUpdate).not.toHaveBeenCalled();
+    expect(Incident.findOne).not.toHaveBeenCalled();
+    expect(Incident.create).not.toHaveBeenCalled();
+  });
+
   test('prevents duplicate incidents when an Open or Investigating incident already exists', async () => {
     const existingIncident = { _id: 'inc-existing', status: 'Investigating' };
     Incident.findOne.mockResolvedValueOnce(existingIncident);

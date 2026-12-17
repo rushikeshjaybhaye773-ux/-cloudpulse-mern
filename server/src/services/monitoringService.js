@@ -6,6 +6,7 @@ const { validateServiceUrlWithDns } = require('../utils/urlValidator');
 const { handleServiceFailure, handleServiceRecovery } = require('./incidentService');
 
 let isRunning = false;
+const inFlightChecks = new Map();
 const MAX_REDIRECTS = 3;
 
 const performSafeGet = async (initialUrl) => {
@@ -39,16 +40,17 @@ const performSafeGet = async (initialUrl) => {
   throw new Error('Too many redirects');
 };
 
-const checkService = async (service) => {
+const performServiceCheck = async (service) => {
   const start = Date.now();
   let status = 'DOWN';
   let statusCode = null;
   let errorMessage = null;
+  let responseTime;
 
   try {
     const response = await performSafeGet(service.url);
     statusCode = response.status;
-    const responseTime = Date.now() - start;
+    responseTime = Date.now() - start;
 
     if (response.status >= 200 && response.status < 400) {
       status = responseTime > env.monitorDegradedThresholdMs ? 'DEGRADED' : 'UP';
@@ -56,54 +58,53 @@ const checkService = async (service) => {
       status = 'DOWN';
       errorMessage = `HTTP ${response.status}`;
     }
-
-    const checkedAt = new Date();
-    const healthCheck = await HealthCheck.create({
-      serviceId: service._id,
-      status,
-      statusCode,
-      responseTime,
-      errorMessage,
-      checkedAt,
-    });
-
-    await Service.findByIdAndUpdate(service._id, {
-      status,
-      lastCheckedAt: checkedAt,
-      lastResponseTime: responseTime,
-    });
-
-    if (status === 'DOWN') {
-      await handleServiceFailure(service, healthCheck);
-    } else {
-      await handleServiceRecovery(service);
-    }
-
-    return healthCheck;
   } catch (err) {
-    const responseTime = Date.now() - start;
+    responseTime = Date.now() - start;
     errorMessage = err.message || 'Request failed';
-
-    const checkedAt = new Date();
-    const healthCheck = await HealthCheck.create({
-      serviceId: service._id,
-      status: 'DOWN',
-      statusCode: null,
-      responseTime,
-      errorMessage,
-      checkedAt,
-    });
-
-    await Service.findByIdAndUpdate(service._id, {
-      status: 'DOWN',
-      lastCheckedAt: checkedAt,
-      lastResponseTime: responseTime,
-    });
-
-    await handleServiceFailure(service, healthCheck);
-
-    return healthCheck;
   }
+
+  const checkedAt = new Date();
+  const healthCheck = await HealthCheck.create({
+    serviceId: service._id,
+    status,
+    statusCode,
+    responseTime,
+    errorMessage,
+    checkedAt,
+  });
+
+  await Service.findByIdAndUpdate(service._id, {
+    status,
+    lastCheckedAt: checkedAt,
+    lastResponseTime: responseTime,
+  });
+
+  if (status === 'DOWN') {
+    await handleServiceFailure(service, healthCheck);
+  } else {
+    await handleServiceRecovery(service);
+  }
+
+  return healthCheck;
+};
+
+const checkService = (service) => {
+  const serviceId = service && service._id;
+  if (serviceId === undefined || serviceId === null) {
+    return performServiceCheck(service);
+  }
+
+  const key = String(serviceId);
+  const existingCheck = inFlightChecks.get(key);
+  if (existingCheck) {
+    return existingCheck;
+  }
+
+  const check = performServiceCheck(service).finally(() => {
+    inFlightChecks.delete(key);
+  });
+  inFlightChecks.set(key, check);
+  return check;
 };
 
 const isServiceDue = (service, nowMs) => {
@@ -127,7 +128,15 @@ const runScheduledChecks = async () => {
       return { skipped: false, checked: 0 };
     }
 
-    await Promise.allSettled(dueServices.map((svc) => checkService(svc)));
+    const results = await Promise.allSettled(dueServices.map((svc) => checkService(svc)));
+    results.forEach((result, index) => {
+      if (result.status === 'rejected') {
+        console.error(
+          `[MonitoringService] Check failed for ${dueServices[index]._id}:`,
+          result.reason && result.reason.message ? result.reason.message : result.reason
+        );
+      }
+    });
     return { skipped: false, checked: dueServices.length };
   } finally {
     isRunning = false;

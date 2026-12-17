@@ -25,20 +25,36 @@
 
 ---
 
-## Activity 2: Security Hardening
+## Activity 2: Monitoring and Incident Reliability
 
 - **Task description:**
-  _Describe the security review/improvements performed with Code0 (e.g., JWT, SSRF protection, rate limiting)._
+  Reviewed scheduled health checks, overlapping executions, repeated failure handling, recovery, response-time and uptime calculations, and network error handling. Fixed confirmed monitoring reliability issues and added automated lifecycle tests.
 - **Actual prompt:**
   ```
-  <Paste the exact prompt you gave Code0>
+  Review my existing CloudPulse MERN application, specifically the automated monitoring engine and incident management system.
+
+  Investigate the following:
+  1. Scheduled health check execution.
+  2. Prevention of overlapping health checks.
+  3. Duplicate incident prevention during repeated service failures.
+  4. Automatic incident resolution after service recovery.
+  5. Response time and uptime calculation accuracy.
+  6. Network timeout and error handling.
+
+  Identify and fix confirmed issues only. Add meaningful automated tests for failure, repeated failure, and recovery scenarios.
+
+  Use absolute project paths for all verification commands. Use mocked models or an isolated test database.
+
+  Explain the root cause, modified files, and actual test results. Update Activity 2 in CODE0_USAGE.md with genuine development activities and independent verification steps.
+
+  First inspect the existing implementation and submit a plan for approval.
   ```
 - **How Code0 helped:**
-  _Summarize Code0's recommendations or code changes._
+  Found that scheduled batches already prevent overlapping batch runs, while repeated sequential failures already reuse an active incident and successful checks already resolve active monitoring incidents. However, the same service could be checked concurrently through overlapping scheduled/manual invocations, and persistence or incident-write errors were caught as if the endpoint request had failed, potentially recording a false DOWN result. Same-service checks are now coalesced, persistence failures propagate instead of creating false outages, and rejected scheduled-check results are logged. Added mocked tests for timeout, repeated failure without duplicate incident creation, recovery resolution, overlapping checks, and persistence failure. The reviewed response-time sample measures the health-check request rather than database writes, and uptime analytics count UP and DEGRADED samples as available; no calculation change was warranted.
 - **My independent verification:**
-  _Explain how you tested the security controls (e.g., testing blocked localhost/private IP URLs)._
+  Ran `npm --prefix "C:\Users\Rushikesh\Projects\cloudpulse-mern\server" test`: 3 suites passed, 23 tests passed, 0 failed. Ran `npm --prefix "C:\Users\Rushikesh\Projects\cloudpulse-mern\server" run lint`: ESLint completed with exit code 0.
 - **Final outcome:**
-  _Describe the final state._
+  Concurrent checks for a service in one server process share one health-check request/result, monitoring persistence errors are no longer misreported as endpoint failures, and scheduled check rejections are visible in server logs. Automated tests cover endpoint timeout, repeated failures, recovery, same-service overlap, and persistence error propagation. Uptime and response-time calculations were reviewed without changing already-correct behavior.
 
 ---
 
