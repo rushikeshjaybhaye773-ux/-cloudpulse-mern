@@ -2,7 +2,14 @@
 
 CloudPulse is a full-stack MERN cloud service monitoring platform that enables developers and engineering teams to monitor websites and HTTP APIs, measure response times, automatically detect outages, and manage incident lifecycles from detection through recovery.
 
-**Author:** Rushikesh Jaybhaye
+**Author:** Rushikesh Nandu Jaybhaye
+
+## Live Demo
+
+- **Live Application (Frontend – Vercel):** https://cloudpulse-mern-neon.vercel.app
+- **Backend API Health Endpoint (Render):** https://cloudpulse-api-mou7.onrender.com/api/health
+
+> **Note:** The backend is hosted on Render's free tier, so the initial request after a period of inactivity may take 30–50 seconds while the service wakes up.
 
 ---
 
