@@ -224,7 +224,8 @@ Actual application captures are stored in [`docs/screenshots/`](./docs/screensho
 
 Additional actual captures in the folder include [services](./docs/screenshots/services.jpg), [incidents](./docs/screenshots/incidents.jpg), [analytics](./docs/screenshots/analytics.jpg), [light theme settings](./docs/screenshots/settings-light.jpg), and [dark theme settings](./docs/screenshots/settings-dark.jpg). Code0 activity evidence screenshots are also available there.
 
-### Code0-Assisted Pull Requests (GitHub)
+### Code0-Assisted Pull Requests (GitHub) & CodeZero Tasks
+![CodeZero Completed Tasks in VS Code](./docs/screenshots/code0-completed-tasks.jpg)
 ![PR 1 - Dashboard Statistics Consistency](./docs/screenshots/pr-1-dashboard-stats.jpg)
 ![PR 2 - Monitoring Reliability & Incident Lifecycle](./docs/screenshots/pr-2-monitoring-reliability.jpg)
 ![PR 3 - Security Hardening](./docs/screenshots/pr-3-security-hardening.jpg)
